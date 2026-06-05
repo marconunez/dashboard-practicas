@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Estudiantes en Práctica</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #eeede9;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b67;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.18);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --green: #1D9E75;
+    --green-light: #EAF3DE;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --purple: #533AB7;
+    --purple-light: #EEEDFE;
+    --gray: #5F5E5A;
+    --gray-light: #F1EFE8;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    background: var(--bg-primary);
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-icon {
+    width: 34px;
+    height: 34px;
+    background: var(--blue);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-icon svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-title { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+  .nav-tag { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+
+  /* USER PROFILE */
+  .user-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .user-profile:hover { background: var(--bg-secondary); }
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #185FA5, #533AB7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .user-info { display: flex; flex-direction: column; }
+  .user-name { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.2; }
+  .user-email { font-size: 11px; color: var(--text-secondary); }
+  .chevron { color: var(--text-secondary); font-size: 12px; margin-left: 2px; }
+
+  /* DROPDOWN */
+  .user-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-lg);
+    padding: 6px;
+    min-width: 200px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    z-index: 200;
+  }
+  .user-dropdown.open { display: block; }
+  .dropdown-header { padding: 8px 10px 10px; border-bottom: 0.5px solid var(--border); margin-bottom: 6px; }
+  .dropdown-header .user-name { font-size: 14px; }
+  .dropdown-header .user-email { font-size: 12px; margin-top: 2px; }
+  .dropdown-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius-md); font-size: 13px; color: var(--text-secondary); cursor: pointer; transition: background 0.12s; }
+  .dropdown-item:hover { background: var(--bg-secondary); color: var(--text-primary); }
+  .dropdown-item.danger:hover { background: #FCEBEB; color: #A32D2D; }
+
+  /* MAIN */
+  .main { max-width: 1100px; margin: 0 auto; padding: 28px 24px 48px; }
+
+  .page-header { margin-bottom: 24px; }
+  .page-header h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+  .page-header p { font-size: 14px; color: var(--text-secondary); }
+
+  /* METRICS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .metric-card {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+  }
+  .metric-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 500; color: var(--text-primary); }
+  .metric-badge { display: inline-block; font-size: 11px; margin-top: 4px; padding: 2px 8px; border-radius: 10px; }
+
+  /* FILTERS */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .filter-label { font-size: 13px; color: var(--text-secondary); margin-right: 2px; }
+  .filter-btn {
+    font-size: 12px;
+    padding: 5px 14px;
+    border: 0.5px solid var(--border-md);
+    border-radius: 20px;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .filter-btn:hover { background: var(--bg-secondary); }
+  .filter-btn.active { background: var(--blue); color: #E6F1FB; border-color: var(--blue); }
+
+  /* CHARTS GRID */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 680px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-primary);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+  }
+  .card-title { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+  .card-desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* PROGRESS BARS */
+  .progress-list { display: flex; flex-direction: column; gap: 12px; }
+  .prog-item { display: flex; align-items: center; gap: 12px; }
+  .prog-name { font-size: 13px; min-width: 150px; }
+  .prog-bar-wrap { flex: 1; height: 8px; background: var(--bg-secondary); border-radius: 4px; overflow: hidden; }
+  .prog-bar { height: 100%; border-radius: 4px; }
+  .prog-pct { font-size: 12px; color: var(--text-secondary); min-width: 34px; text-align: right; }
+
+  /* SECTION TITLE */
+  .section-title { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+
+  /* COMPANIES */
+  .cat-group { margin-bottom: 20px; }
+  .cat-group:last-child { margin-bottom: 0; }
+  .cat-header {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-secondary);
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .company-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .company-row:last-child { border-bottom: none; }
+  .company-info .company-name { font-size: 14px; font-weight: 400; }
+  .company-info .company-meta { font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+  .badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-active { background: #EAF3DE; color: #3B6D11; }
+  .badge-pending { background: #FAEEDA; color: #854F0B; }
+  .badge-closed { background: #F1EFE8; color: #5F5E5A; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding: 24px;
+    border-top: 0.5px solid var(--border);
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">
+      <div class="nav-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"/><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+      </div>
+      <div>
+        <div class="nav-title">Práctica Profesional</div>
+        <div class="nav-tag">Panel de seguimiento</div>
+      </div>
+    </div>
+
+    <div class="user-profile" id="userProfile" onclick="toggleDropdown()">
+      <div class="avatar">
+        <img src="https://ui-avatars.com/api/?name=DD+CC&background=185FA5&color=fff&size=80" alt="Avatar Ana Morales" onerror="this.style.display='none'">
+      </div>
+      <div class="user-info">
+        <div class="user-name">Nombre Apellido</div>
+        <div class="user-email">nombre-apellido@instituto.cl</div>
+      </div>
+      <span class="chevron">▾</span>
+      <div class="user-dropdown" id="userDropdown">
+        <div class="dropdown-header">
+          <div class="user-name">Ana Morales</div>
+          <div class="user-email">a.morales@instituto.cl</div>
+        </div>
+        <div class="dropdown-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Mi perfil
+        </div>
+        <div class="dropdown-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Configuración
+        </div>
+        <div class="dropdown-item danger">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Cerrar sesión
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="page-header">
+    <h1>Estudiantes en Práctica</h1>
+    <p>Seguimiento por carrera · Semestre 1 · 2025</p>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total estudiantes</div>
+      <div class="metric-value" id="total-val">142</div>
+      <span class="metric-badge badge-active">en práctica activa</span>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avance promedio</div>
+      <div class="metric-value" id="avg-val">67%</div>
+      <span class="metric-badge badge-pending">todas las carreras</span>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Empresas activas</div>
+      <div class="metric-value">24</div>
+      <span class="metric-badge badge-active">convenio vigente</span>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Finalizados</div>
+      <div class="metric-value">38</div>
+      <span class="metric-badge" style="background:#E6F1FB;color:#185FA5;">este semestre</span>
+    </div>
+  </div>
+
+  <div class="filters">
+    <span class="filter-label">Carrera:</span>
+    <button class="filter-btn active" onclick="filterCarrera(this,'all')">Todas</button>
+    <button class="filter-btn" onclick="filterCarrera(this,'admin')">Adm. y Negocios</button>
+    <button class="filter-btn" onclick="filterCarrera(this,'diseno')">Diseño</button>
+    <button class="filter-btn" onclick="filterCarrera(this,'turismo')">Turismo</button>
+    <button class="filter-btn" onclick="filterCarrera(this,'gastro')">Gastronomía</button>
+    <button class="filter-btn" onclick="filterCarrera(this,'info')">Informática</button>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-title">Estudiantes por carrera</div>
+      <div class="card-desc">Distribución actual</div>
+      <div class="legend" id="donut-legend"></div>
+      <div style="position:relative;height:220px;">
+        <canvas id="donutChart" role="img" aria-label="Distribución de estudiantes por carrera">142 estudiantes distribuidos en 5 carreras.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Avance por carrera</div>
+      <div class="card-desc">Porcentaje de práctica completado</div>
+      <div style="position:relative;height:260px;">
+        <canvas id="barChart" role="img" aria-label="Avance por carrera en porcentaje">Avances: Informática 78%, Administración 71%, Diseño 65%, Turismo 61%, Gastronomía 58%.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="section-title">Detalle de avance por carrera</div>
+    <div class="progress-list" id="progress-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Empresas asociadas por categoría</div>
+
+    <div class="cat-group">
+      <div class="cat-header">Tecnología &amp; Sistemas</div>
+      <div class="company-row"><div class="company-info"><div class="company-name">NovaTech Chile</div><div class="company-meta">8 estudiantes · Informática</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">DataCore Solutions</div><div class="company-meta">5 estudiantes · Informática</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Pixel Labs</div><div class="company-meta">4 estudiantes · Diseño</div></div><span class="badge badge-active">Activo</span></div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-header">Hotelería &amp; Turismo</div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Hotel Sheraton Santiago</div><div class="company-meta">7 estudiantes · Turismo</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Agencia Explora Tours</div><div class="company-meta">6 estudiantes · Turismo</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Casas del Bosque Resort</div><div class="company-meta">3 estudiantes · Turismo</div></div><span class="badge badge-pending">En proceso</span></div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-header">Gastronomía &amp; Alimentos</div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Cencosud Gastronomía</div><div class="company-meta">9 estudiantes · Gastronomía</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Restaurante Europeo</div><div class="company-meta">5 estudiantes · Gastronomía</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Pastelería Francesa Lyon</div><div class="company-meta">3 estudiantes · Gastronomía</div></div><span class="badge badge-pending">En proceso</span></div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-header">Negocios &amp; Finanzas</div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Banco Estado</div><div class="company-meta">10 estudiantes · Adm. y Negocios</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Falabella Retail S.A.</div><div class="company-meta">8 estudiantes · Adm. y Negocios</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Consorcio Financiero</div><div class="company-meta">4 estudiantes · Adm. y Negocios</div></div><span class="badge badge-closed">Cerrado</span></div>
+    </div>
+
+    <div class="cat-group">
+      <div class="cat-header">Diseño &amp; Comunicaciones</div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Agencia Wunderman</div><div class="company-meta">6 estudiantes · Diseño</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">DDB Chile</div><div class="company-meta">4 estudiantes · Diseño</div></div><span class="badge badge-active">Activo</span></div>
+      <div class="company-row"><div class="company-info"><div class="company-name">Canal 13 Producción</div><div class="company-meta">3 estudiantes · Diseño</div></div><span class="badge badge-pending">En proceso</span></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Dashboard Práctica Profesional · Semestre 2026-1 · Duoc UC Sede Padre Alonso de Ovalle
+</footer>
+
+<script>
+  const dataMap = {
+    all:    { labels:['Adm. y Negocios','Diseño','Turismo','Gastronomía','Informática'], counts:[34,28,22,25,33], avances:[71,65,61,58,78], colors:['#185FA5','#1D9E75','#BA7517','#D85A30','#533AB7'], total:142, avg:67 },
+    admin:  { labels:['Adm. y Negocios'], counts:[34], avances:[71], colors:['#185FA5'], total:34, avg:71 },
+    diseno: { labels:['Diseño'], counts:[28], avances:[65], colors:['#1D9E75'], total:28, avg:65 },
+    turismo:{ labels:['Turismo'], counts:[22], avances:[61], colors:['#BA7517'], total:22, avg:61 },
+    gastro: { labels:['Gastronomía'], counts:[25], avances:[58], colors:['#D85A30'], total:25, avg:58 },
+    info:   { labels:['Informática'], counts:[33], avances:[78], colors:['#533AB7'], total:33, avg:78 }
+  };
+
+  let donutChart, barChart;
+
+  function buildLegend(d) {
+    document.getElementById('donut-legend').innerHTML = d.labels.map((l,i) =>
+      `<span class="legend-item"><span class="legend-dot" style="background:${d.colors[i]}"></span>${l} ${d.counts[i]}</span>`
+    ).join('');
+  }
+
+  function buildProgress(d) {
+    document.getElementById('progress-list').innerHTML = d.labels.map((l,i) => `
+      <div class="prog-item">
+        <span class="prog-name">${l}</span>
+        <div class="prog-bar-wrap"><div class="prog-bar" style="width:${d.avances[i]}%;background:${d.colors[i]}"></div></div>
+        <span class="prog-pct">${d.avances[i]}%</span>
+      </div>`).join('');
+  }
+
+  function initCharts(key) {
+    const d = dataMap[key];
+    document.getElementById('total-val').textContent = d.total;
+    document.getElementById('avg-val').textContent = d.avg + '%';
+    buildLegend(d);
+    buildProgress(d);
+
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: { labels: d.labels, datasets: [{ data: d.counts, backgroundColor: d.colors, borderWidth: 2, borderColor: '#fff' }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} estudiantes` } } },
+        cutout: '65%'
+      }
+    });
+
+    if (barChart) barChart.destroy();
+    barChart = new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: { labels: d.labels, datasets: [{ label: 'Avance %', data: d.avances, backgroundColor: d.colors, borderRadius: 4, borderSkipped: false }] },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% completado` } } },
+        scales: {
+          x: { min: 0, max: 100, ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+          y: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  function filterCarrera(btn, key) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    initCharts(key);
+  }
+
+  function toggleDropdown() {
+    const dd = document.getElementById('userDropdown');
+    dd.classList.toggle('open');
+  }
+
+  document.addEventListener('click', function(e) {
+    const profile = document.getElementById('userProfile');
+    if (!profile.contains(e.target)) {
+      document.getElementById('userDropdown').classList.remove('open');
+    }
+  });
+
+  initCharts('all');
+</script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Control de Prácticas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans antialiased">
+
+    <div class="min-h-screen flex flex-col">
+        <header class="bg-indigo-700 text-white shadow-lg p-4">
+            <div class="container mx-auto flex justify-between items-center">
+                <h1 class="text-2xl font-bold tracking-wider">🚀 Panel de Prácticas Profesionales</h1>
+                <div>
+                    <span class="text-sm bg-indigo-600 px-3 py-1 rounded-full border border-indigo-400" id="current-date"></span>
+                    <a href="" class="btn btn-primary">Encuesta de Salida</a>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow container mx-auto p-4 md:p-6 space-y-6">
+            
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-6" id="global-kpis">
+                </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <section class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-semibold text-gray-800 mb-4">Estudiantes en Práctica y % de Avance</h2>
+                    <div class="space-y-4" id="careers-progress">
+                        </div>
+                </section>
+
+                <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <h2 class="text-lg font-semibold text-gray-800 mb-4">Calificación de Empresas</h2>
+                    <div class="divide-y divide-gray-100" id="companies-list">
+                        </div>
+                </section>
+            </div>
+
+            <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-lg font-semibold text-gray-800 mb-4">Métricas y KPIs por Carrera</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Carrera</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Empresas Vinculadas</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ofertas Disponibles</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado Operativo</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="career-kpis-table">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-gray-800 text-gray-400 text-center py-4 text-sm mt-6">
+            &copy; 2026 Sistema de Gestión de Prácticas. Desarrollado por DDCC.
+        </footer>
+    </div>
+
+    <script>
+        // 1. Base de datos simulada (Mock Data)
+        const dashboardData = {
+            kpisGlobales: [
+                { titulo: "Tasa de Ubicación", valor: "86%", total: "392/450 alumnos", color: "text-emerald-600" },
+                { titulo: "Satisfacción Empresa", valor: "94.2%", total: "Meta: >90%", color: "text-blue-600" },
+                { titulo: "Procesos Pendientes", valor: "12%", total: "54 alumnos por validar", color: "text-amber-600" }
+            ],
+            estudiantesPorCarrera: [
+                { carrera: "Administración y Negocio", cantidad: 120, avance: 65, colorBarra: "bg-purple-500" },
+                { carrera: "Diseño", cantidad: 85, avance: 200, colorBarra: "bg-green-500" },
+                { carrera: "Turismo", cantidad: 60, avance: 98, colorBarra: "bg-teal-500" },
+                { carrera: "Gastronomía", cantidad: 95, avance: 20, colorBarra: "bg-red-500" },
+                { carrera: "Informática", cantidad: 150, avance: 94, colorBarra: "bg-blue-500" }
+            ],
+            empresasClasificadas: [
+                { nombre: "TechSolutions Latam", calificacion: 4.8, estado: "verde" },
+                { nombre: "Hotel Vista Mar", calificacion: 4.5, estado: "verde" },
+                { nombre: "Agencia Creativa XYZ", calificacion: 3.6, estado: "amarillo" },
+                { nombre: "Restaurante El Gourmet", calificacion: 3.1, estado: "amarillo" },
+                { nombre: "Importaciones Rápidas S.A.", calificacion: 2.2, estado: "rojo" }
+            ],
+            kpisPorCarrera: [
+                { carrera: "Administración y Negocio", empresas: 28, ofertas: 15, estado: "Estable" },
+                { carrera: "Diseño", empresas: 14, ofertas: 4, estado: "Crítico (Pocas Ofertas)" },
+                { carrera: "Turismo", empresas: 32, ofertas: 22, estado: "Óptimo" },
+                { carrera: "Gastronomía", empresas: 20, ofertas: 11, estado: "Estable" },
+                { carrera: "Informática", empresas: 55, ofertas: 48, estado: "Óptimo" }
+            ]
+        };
+
+        // 2. Función para renderizar todo cuando cargue el documento
+        document.addEventListener("DOMContentLoaded", () => {
+            
+            // Mostrar fecha actual automáticamente
+            const opciones = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('es-ES', opciones);
+
+            renderGlobalKPIs();
+            renderEstudiantesCarrera();
+            renderEmpresasSemaforo();
+            renderKpisTabla();
+        });
+
+        // RENDER: KPIs Globales (Tarjetas de arriba)
+        function renderGlobalKPIs() {
+            const container = document.getElementById("global-kpis");
+            container.innerHTML = dashboardData.kpisGlobales.map(kpi => `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500 uppercase tracking-wider">${kpi.titulo}</p>
+                        <p class="text-3xl font-bold ${kpi.color} mt-2">${kpi.valor}</p>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-4 font-mono">${kpi.total}</p>
+                </div>
+            `).join('');
+        }
+
+        // RENDER: Barras de avance por carrera
+        function renderEstudiantesCarrera() {
+            const container = document.getElementById("careers-progress");
+            container.innerHTML = dashboardData.estudiantesPorCarrera.map(item => `
+                <div>
+                    <div class="flex justify-between items-center mb-1 text-sm">
+                        <span class="font-medium text-gray-700">${item.carrera} <span class="text-xs text-gray-400">(${item.cantidad} alumnos)</span></span>
+                        <span class="font-bold text-gray-900">${item.avance}%</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-3">
+                        <div class="${item.colorBarra} h-3 rounded-full transition-all duration-500" style="width: ${item.avance}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // RENDER: Semáforo de Empresas
+        function renderEmpresasSemaforo() {
+            const container = document.getElementById("companies-list");
+            
+            // Mapeo de estilos según el estado de semáforo
+            const estilosSemaforo = {
+                verde: { bg: "bg-emerald-100", text: "text-emerald-800", dot: "bg-emerald-500" },
+                amarillo: { bg: "bg-amber-100", text: "text-amber-800", dot: "bg-amber-500" },
+                rojo: { bg: "bg-rose-100", text: "text-rose-800", dot: "bg-rose-500" }
+            };
+
+            container.innerHTML = dashboardData.empresasClasificadas.map(empresa => {
+                const estilo = estilosSemaforo[empresa.estado];
+                return `
+                    <div class="flex justify-between items-center py-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="h-2 w-2 rounded-full ${estilo.dot}"></span>
+                            <span class="text-sm font-medium text-gray-700">${empresa.nombre}</span>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${estilo.bg} ${estilo.text}">
+                            ⭐ ${empresa.calificacion.toFixed(1)}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // RENDER: Tabla de KPIs por Carrera
+        function renderKpisTabla() {
+            const container = document.getElementById("career-kpis-table");
+            
+            container.innerHTML = dashboardData.kpisPorCarrera.map(kpi => {
+                // Alerta visual según el texto del estado
+                let estadoBadge = "bg-gray-100 text-gray-800";
+                if(kpi.estado.includes("Óptimo")) estadoBadge = "bg-emerald-100 text-emerald-800";
+                if(kpi.estado.includes("Crítico")) estadoBadge = "bg-rose-100 text-rose-800";
+
+                return `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${kpi.carrera}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">${kpi.empresas}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">${kpi.ofertas}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${estadoBadge}">
+                                ${kpi.estado}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
